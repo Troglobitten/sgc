@@ -2,6 +2,15 @@
 
 What changed in each version of SGC, newest first. The section for a version is what SGC shows before you update to it, so it is written for the person running SGC, not for developers.
 
+## 0.21.0
+
+The two programs SGC brings, up to date.
+
+- **Traefik 3.8.2** (was 3.7.16). Traefik 3.7 left regular support on 23 November, and 3.8 fixes several security issues found since. After updating SGC, press **Update Traefik to 3.8.2** on the System page, under Updates. Your services are back within seconds.
+- **AdGuard Home 1.0.2** (was 0.107.79): its first 1.0 version, with a redesigned page (things are where they were) and a fix for a security issue that could make it stop. Your settings, rules and rewrites stay as they are: AdGuard Home brings its settings file up to date by itself. After updating SGC, press **Update to 1.0.2** on the System page, under DNS.
+- Traefik now notes in its log, at start and with each change, that some connections can use encryption that is not "post-quantum". That is expected: SGC keeps allowing the encryption every phone, TV and browser understands.
+- A new installation gets both at once.
+
 ## 0.20.0
 
 **Services reachable from the internet.** Until now nothing at home faced the internet but the VPN. Now you can open chosen services, one by one, and close them again.
