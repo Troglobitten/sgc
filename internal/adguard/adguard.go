@@ -115,6 +115,10 @@ func InstalledVersion(paths Paths) string {
 // InitialSettings is the settings file SGC gives a new AdGuard Home, in the
 // layout of the pinned version (schema_version). What is not in it gets
 // AdGuard Home's own defaults. From then on the file is the owner's.
+// (1.0.2 is at 35. Its step from 34 only concerns the start-up option
+// --no-etc-hosts, which SGC never used; AdGuard Home takes an owner's file
+// at 34 up to 35 by itself when it starts. Checked with the real program,
+// 2026-12-10.)
 //
 //   - No login of its own, and its page on this device only: SGC's login is
 //     the one login.
@@ -174,7 +178,7 @@ filters:
     url: https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt
     name: AdGuard DNS filter
     id: 1
-schema_version: 34
+schema_version: 35
 `
 
 // System carries out the root side's work, in units of its own

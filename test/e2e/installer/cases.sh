@@ -79,6 +79,10 @@
 #                  SGC's login from the internet; fail2ban banning and the
 #                  page lifting the ban; an announcement that closes a public
 #                  service; closing cuts what is open; the doctor
+#   components     AdGuard Home and Traefik brought to the versions SGC pins
+#                  from the page, on a running device: AdGuard Home for real
+#                  on the machine updated from the previous release (the
+#                  owner's rule and rewrite kept), Traefik made to look older
 #   notify         ntfy (a stand-in), a service that stops answering in the
 #                  bell, as a banner and at ntfy, and gone when it answers
 #                  again; the logs of SGC's parts
@@ -551,6 +555,9 @@ log_lacks_the_key() {
 
 # A name of the test's own that the "owner" blocks in AdGuard Home's page.
 blocked_by_owner=sgc-test-blocked.domain.tld
+# The layout (schema_version) of AdGuard Home's settings file for the version
+# SGC pins (internal/adguard.InitialSettings): raised with the pin.
+adguard_schema=35
 
 # A full hour some hours from now, by the machine's own clock: "14:00".
 hour() { date -d "$1" +%H:00; }
@@ -1530,7 +1537,14 @@ dns)
     expect_status "the page reports on it" 200 GET /api/dns
     check "it is installed, switched on and running" sh -c "grep -q '\"installed\":true' /tmp/sgc-test-body && grep -q '\"enabled\":true' /tmp/sgc-test-body && grep -q '\"running\":true' /tmp/sgc-test-body"
     pinned="$(grep -o '"pinned":"[^"]*"' /tmp/sgc-test-body | cut -d'"' -f4)"
-    check "the program is the version SGC pins ($pinned)" sh -c "/opt/sgc/components/adguardhome/current/AdGuardHome --version | grep -q 'v$pinned\$'"
+    if body_has '"updateAvailable":true'; then
+        # A machine updated from an SGC that pinned an older AdGuard Home: it
+        # stays until the owner updates it in the page (the components step).
+        installed="$(grep -o '"version":"[^"]*"' /tmp/sgc-test-body | head -1 | cut -d'"' -f4)"
+        pass "the AdGuard Home of the previous SGC ($installed) runs, and $pinned is offered"
+    else
+        check "the program is the version SGC pins ($pinned)" sh -c "/opt/sgc/components/adguardhome/current/AdGuardHome --version | grep -q 'v$pinned\$'"
+    fi
     check "it belongs to root, not to the account it runs as" sh -c "[ \"\$(stat -c %U /opt/sgc/components/adguardhome/current/AdGuardHome)\" = root ]"
     check "it runs under an account of its own" sh -c "[ \"\$(stat -c %U /proc/\$(pgrep -x AdGuardHome))\" = sgc-adguard ]"
     check "it will start with the machine" systemctl is-enabled --quiet sgc-adguard.service
@@ -3036,6 +3050,61 @@ public)
     expect_in_audit "and one closed" '"action":"service.public_closed"'
     # Internet access stays on with the TCP service public: the restart and
     # the restore look at what becomes of them.
+    ;;
+
+components)
+    # On the machine updated from the previous release, AdGuard Home is still
+    # the one that release pinned: the owner's update in the page is tried
+    # for real, with their own rule and rewrite and SGC's names in it.
+    # Traefik was installed in the pinned version when the proxy was switched
+    # on; it is made to look older, so that "Update Traefik" is tried on a
+    # proxy that is running and serving.
+    echo "AdGuard Home: the version this SGC brings, installed from the page"
+    expect_status "the state of DNS is available" 200 GET /api/dns
+    pinned="$(json_get "d['pinned']")"
+    if body_has '"updateAvailable":true'; then
+        pass "AdGuard Home $(json_get "d['version']") is installed, and $pinned is offered"
+        check "before the update, the owner's rule is in force" is_blocked 127.0.0.1 "$blocked_by_owner"
+        expect_status "updating it" 200 POST /api/dns/install '{}'
+        expect_in_audit "the update is in the history" "\"detail\":\"AdGuard Home $pinned\""
+    else
+        pass "AdGuard Home is already the version this SGC brings ($pinned)"
+    fi
+    expect_status "the state of DNS is available" 200 GET /api/dns
+    check "it is that version now, and running" sh -c "grep -q '\"version\":\"$pinned\"' /tmp/sgc-test-body && grep -q '\"running\":true' /tmp/sgc-test-body && grep -q '\"updateAvailable\":false' /tmp/sgc-test-body"
+    check "the program says so itself" sh -c "/opt/sgc/components/adguardhome/current/AdGuardHome --version | grep -q 'v$pinned\$'"
+    if wait_for 60 resolves 127.0.0.1 debian.org; then pass "it answers"; else fail "it does not answer after the update"; fi
+    check "the owner's rule is still in force" is_blocked 127.0.0.1 "$blocked_by_owner"
+    check "the owner's own rewrite is still there" sh -c "curl -s http://127.0.0.1:3000/control/rewrite/list | grep -q printer.home"
+    check "SGC's names are still answered" answers_with sgc.domain.tld "$lan_address"
+    check "its settings are in its own version's layout" sudo grep -q "^schema_version: $adguard_schema\$" /var/lib/sgc-adguard/AdGuardHome.yaml
+    check "its page, behind SGC's login, loads its program" sh -c "curl -sk -b '$cookies' '$api/adguard/' | grep -o 'src=\"[^\"]*\.js\"' | head -1 | cut -d'\"' -f2 | xargs -I{} curl -sk -o /dev/null -w '%{http_code}' -b '$cookies' '$api/adguard/{}' | grep -q 200"
+    expect_status "and its settings through SGC" 200 GET /adguard/control/dns_info
+    check "it still asks Quad9" body_has 'https://dns.quad9.net/dns-query'
+    check "only one version is kept" sh -c "[ \"\$(ls /opt/sgc/components/adguardhome | grep -v current | wc -l)\" = 1 ]"
+
+    echo "Traefik: the update the page offers, on a running proxy"
+    expect_status "the state of the proxy is available" 200 GET /api/proxy
+    pinned="$(json_get "d['pinnedVersion']")"
+    installed="$(json_get "d['version']")"
+    if [ "$installed" = "$pinned" ]; then
+        sudo cp -a "/opt/sgc/components/traefik/$pinned" /opt/sgc/components/traefik/0.0.1 &&
+            sudo ln -sfn 0.0.1 /opt/sgc/components/traefik/current
+        expect_status "the state of the proxy is available" 200 GET /api/proxy
+        check "made to look older, an update to $pinned is offered" body_has '"version":"0.0.1"'
+    else
+        pass "Traefik $installed is installed, and $pinned is offered"
+    fi
+    check "the proxy serves before the update" through_proxy web / 'served by the test neighbour'
+    expect_status "updating it" 200 POST /api/proxy/update '{}'
+    check "it is that version now" body_has "\"version\":\"$pinned\""
+    check "and running" body_has '"running":true'
+    check "the program says so itself" sh -c "/opt/sgc/components/traefik/current/traefik version | grep -q 'Version: *$pinned\$'"
+    if wait_for 30 through_proxy web / 'served by the test neighbour'; then pass "it serves the services again"; else fail "the proxy does not serve after the update"; fi
+    check "SGC's page by its name still goes to SGC" serves_names 443 sgc.domain.tld '\*\.domain\.tld'
+    if wait_for 30 outside_greeted 25565; then pass "and the public TCP service is reachable from the internet again"; else fail "the public TCP service is out of reach after the update"; fi
+    check "only one version is kept" sh -c "[ \"\$(ls /opt/sgc/components/traefik | grep -v current | wc -l)\" = 1 ]"
+    check "no unit of SGC's is marked as failed" sh -c "[ -z \"\$(systemctl list-units --failed --plain --no-legend 'sgc*')\" ]"
     ;;
 
 notify)

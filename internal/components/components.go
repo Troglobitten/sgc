@@ -39,17 +39,17 @@ type Component struct {
 // the project's own checksums.txt for this release.
 var AdGuardHome = Component{
 	Name:    "adguardhome",
-	Version: "0.107.79",
+	Version: "1.0.2",
 	Files: map[string]File{
 		"amd64": {
-			URL:    "https://github.com/AdguardTeam/AdGuardHome/releases/download/v0.107.79/AdGuardHome_linux_amd64.tar.gz",
-			SHA256: "c48f4a43000665484c5ec28177de11a004759b620dae8f77b2aabefc9ef3687f",
-			Size:   12384479,
+			URL:    "https://github.com/AdguardTeam/AdGuardHome/releases/download/v1.0.2/AdGuardHome_linux_amd64.tar.gz",
+			SHA256: "65272303eebdbf85f12a752e3c6e779c2761aa77f98ee03f9ff20134314fec2c",
+			Size:   12908374,
 		},
 		"arm64": {
-			URL:    "https://github.com/AdguardTeam/AdGuardHome/releases/download/v0.107.79/AdGuardHome_linux_arm64.tar.gz",
-			SHA256: "3f7893c18e8aaadc456d0452839190561c306ca95175a2254958be80a769c1ae",
-			Size:   11332212,
+			URL:    "https://github.com/AdguardTeam/AdGuardHome/releases/download/v1.0.2/AdGuardHome_linux_arm64.tar.gz",
+			SHA256: "811d8c8a0ef66cc2950b98b0becf62d2f065b0306d2d8b5fba4f60c763ea0835",
+			Size:   11703993,
 		},
 	},
 }
@@ -104,20 +104,20 @@ func Verify(path string, want File) error {
 }
 
 // Traefik is the reverse proxy. The checksums are those of the project's own
-// traefik_v3.7.16_checksums.txt.
+// traefik_v3.8.2_checksums.txt.
 var Traefik = Component{
 	Name:    "traefik",
-	Version: "3.7.16",
+	Version: "3.8.2",
 	Files: map[string]File{
 		"amd64": {
-			URL:    "https://github.com/traefik/traefik/releases/download/v3.7.16/traefik_v3.7.16_linux_amd64.tar.gz",
-			SHA256: "759a7bc0d66b74c588255ed9e41c7f9d4aba60bdb7bce9dde551b1268a55eb07",
-			Size:   51045831,
+			URL:    "https://github.com/traefik/traefik/releases/download/v3.8.2/traefik_v3.8.2_linux_amd64.tar.gz",
+			SHA256: "f2e544f0d445b084085cedde63385810ad28713edecbc6f37969bceb7f407b34",
+			Size:   60312353,
 		},
 		"arm64": {
-			URL:    "https://github.com/traefik/traefik/releases/download/v3.7.16/traefik_v3.7.16_linux_arm64.tar.gz",
-			SHA256: "8f9463a7dd3a618569aaa46e19500331d7374a2e6f6ee300a50df5bb49132e1a",
-			Size:   45507286,
+			URL:    "https://github.com/traefik/traefik/releases/download/v3.8.2/traefik_v3.8.2_linux_arm64.tar.gz",
+			SHA256: "4ad6ad7f9c76696171c67616c56162667124addde22bee76738fb9a3282b1f25",
+			Size:   53879297,
 		},
 	},
 }

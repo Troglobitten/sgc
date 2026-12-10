@@ -136,6 +136,7 @@ Invoke-Cases announce
 Invoke-Cases vpn
 Invoke-Cases gate
 Invoke-Cases public
+Invoke-Cases components
 Invoke-Cases notify
 Invoke-Cases backups
 
